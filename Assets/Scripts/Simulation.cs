@@ -39,6 +39,8 @@ namespace SurvivorLab {
         public string rewardTitle="", lastPickupText="";
         public string lastAutoChoice=""; public int automaticChoices;
         public IRewardChooser rewardChooser=RuleRewardChooser.Instance;
+        // Automatic choices as "level|picked|offer1/offer2/offer3" (stat ids carry ":rarity"), for analysis.
+        public readonly List<string> choiceLog=new List<string>();
         public ElementDefinition ActiveElement { get { return infusions.Count==0?null:b.CombinedElement(infusions[0],infusions.Count>1?infusions[1]:null); } }
         float castProgress, spawnAt, rockDistance, breathTime, regenAt, shieldAt, scrollAt, topUpAt;
         int lineIndex;
@@ -355,6 +357,8 @@ namespace SurvivorLab {
             int index=rewardChooser.Select(this);
             if(index<0) return;
             var reward=offers[index];
+            var seen=new List<string>(); foreach(var o in offers) seen.Add(o.id+(o.infusion||o.scroll?"":":"+o.rarity));
+            choiceLog.Add(level+"|"+seen[index]+"|"+string.Join("/",seen));
             lastAutoChoice=(reward.label??reward.id).Split('\n')[0]+" — "+rewardChooser.Reason(this,index);
             automaticChoices++; Choose(index);
         }

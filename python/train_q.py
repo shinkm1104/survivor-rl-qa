@@ -29,6 +29,7 @@ def main():
     ap.add_argument("--chunk", type=int, default=50, help="episodes between epsilon updates and log lines")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default="../results/q-learning")
+    ap.add_argument("--chooser", choices=["rule", "random"], default="random", help="level-up card choice inside Unity")
     args = ap.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -38,7 +39,7 @@ def main():
     curve = []
     done = 0
     start = time.perf_counter()
-    with SurvivorEnv(num_envs=args.envs) as env:
+    with SurvivorEnv(num_envs=args.envs, chooser=args.chooser) as env:
         while done < args.episodes:
             n = min(args.chunk, args.episodes - done)
             progress = done / (args.eps_fraction * args.episodes)

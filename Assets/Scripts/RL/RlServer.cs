@@ -9,9 +9,11 @@ namespace SurvivorLab {
     // One process hosts many simulations so one round trip advances all of them.
     //
     // Python -> Unity (little endian)
+    //   (launch with --chooser=random to replace the rule-based card chooser with a seeded random one)
     //   'R' int32 count, count x (int32 classIndex, int32 seed)   reset; seed < 0 keeps that slot as is
     //   'S' count x byte action                                    advance every live slot by one decision
     //   'Q'                                                         quit
+    //   'I'                                                         per-slot upgrade info as text (see WriteInfo)
     // Unity -> Python, after R and S: count x record
     //   record = float32[ObsSize] observation, float32 time, kills, damageTaken, hp, level, byte dead
     public static class RlServer {
@@ -23,7 +25,7 @@ namespace SurvivorLab {
             Vector2.zero, Vector2.up, new Vector2(1,1).normalized, Vector2.right, new Vector2(1,-1).normalized,
             Vector2.down, new Vector2(-1,-1).normalized, Vector2.left, new Vector2(-1,1).normalized };
 
-        public static void Run(Balance balance, int port) {
+        public static void Run(Balance balance, int port, bool randomChooser = false) {
             using (var client = new TcpClient()) {
                 client.NoDelay = true;
                 client.Connect("127.0.0.1", port);
@@ -36,13 +38,17 @@ namespace SurvivorLab {
                 while (true) {
                     byte command = reader.ReadByte();
                     if (command == (byte)'Q') return;
+                    if (command == (byte)'I') { WriteInfo(writer, sims); continue; }
                     if (command == (byte)'R') {
                         int count = reader.ReadInt32();
                         while (sims.Count < count) sims.Add(null);
                         if (sims.Count > count) sims.RemoveRange(count, sims.Count - count);
                         for (int i = 0; i < count; i++) {
                             int cls = reader.ReadInt32(), seed = reader.ReadInt32();
-                            if (seed >= 0 || sims[i] == null) sims[i] = new Simulation(balance, Mathf.Clamp(cls, 0, 3), Mathf.Max(seed, 0));
+                            if (seed >= 0 || sims[i] == null) {
+                                sims[i] = new Simulation(balance, Mathf.Clamp(cls, 0, 3), Mathf.Max(seed, 0));
+                                if (randomChooser) sims[i].rewardChooser = new RandomRewardChooser(Mathf.Max(seed, 0));
+                            }
                         }
                     } else if (command == (byte)'S') {
                         for (int i = 0; i < sims.Count; i++) Advance(sims[i], reader.ReadByte());
@@ -56,6 +62,24 @@ namespace SurvivorLab {
                     writer.Flush();
                 }
             }
+        }
+
+        // 'I' (analysis only): int32 byte length + UTF-8 text, one tab-separated line per slot:
+        // damageBonus rateBonus radiusBonus lifeBonus hpBonus speedBonus critBonus maxHp damageDealt infusions owned choices
+        // (choices: Simulation.choiceLog joined by ',')
+        static void WriteInfo(BinaryWriter writer, List<Simulation> sims) {
+            var text = new System.Text.StringBuilder();
+            var ci = System.Globalization.CultureInfo.InvariantCulture;
+            foreach (var s in sims) {
+                text.Append(string.Format(ci, "{0}\t{1}\t{2}\t{3}\t{4}\t{5}\t{6}\t{7}\t{8}\t", s.damageBonus, s.rateBonus,
+                    s.radiusBonus, s.lifeBonus, s.hpBonus, s.speedBonus, s.critBonus, s.maxHp, s.damageDealt));
+                text.Append(string.Join(",", s.infusions)).Append('\t');
+                var owned = new List<string>(s.owned); owned.Sort(string.CompareOrdinal);
+                text.Append(string.Join(",", owned)).Append('\t');
+                text.Append(string.Join(",", s.choiceLog)).Append('\n');
+            }
+            byte[] bytes = System.Text.Encoding.UTF8.GetBytes(text.ToString());
+            writer.Write(bytes.Length); writer.Write(bytes); writer.Flush();
         }
 
         // Holds the action for two game ticks. Level-up offers pause the clock and are picked by the

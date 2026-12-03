@@ -37,15 +37,17 @@ def main():
     ap.add_argument("--out", default="../results/eval")
     ap.add_argument("--max-time", type=float, default=300)
     ap.add_argument("--classes", type=int, nargs="+", default=[0, 1, 2, 3])
+    ap.add_argument("--chooser", choices=["rule", "random"], default="random", help="레벨업 카드 선택 방식 (기본 무작위, rule은 비교용)")
+    ap.add_argument("--upgrades", action="store_true", help="판마다 최종 강화 상태와 카드 선택 기록을 games.csv에 남긴다")
     args = ap.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
 
     jobs = [(c, s) for c in args.classes for s in EVAL_SEEDS]
     all_rows, summary = [], []
-    with SurvivorEnv(num_envs=40, max_time=args.max_time) as env:
+    with SurvivorEnv(num_envs=40, max_time=args.max_time, chooser=args.chooser) as env:
         for name in args.agents:
-            rows = run_episodes(env, make_policy(name, args.q_dir), jobs)
+            rows = run_episodes(env, make_policy(name, args.q_dir), jobs, upgrades=args.upgrades)
             for r in rows:
                 r["agent"] = name
             all_rows += rows
@@ -56,7 +58,9 @@ def main():
                       f"처치 {s['kills']:7.1f}", flush=True)
 
     with open(out / "games.csv", "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=["agent", "class", "seed", "time", "dead", "kills", "damage", "level"])
+        fields = ["agent", "class", "seed", "time", "dead", "kills", "damage", "level"]
+        fields += [k for k in all_rows[0] if k not in fields]
+        w = csv.DictWriter(f, fieldnames=fields)
         w.writeheader()
         w.writerows(all_rows)
     with open(out / "summary.csv", "w", newline="", encoding="utf-8") as f:

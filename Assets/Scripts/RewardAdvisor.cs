@@ -12,6 +12,14 @@ namespace SurvivorLab {
         public int Select(Simulation s) { return RewardAdvisor.Select(s); }
         public string Reason(Simulation s, int index) { return "규칙: " + RewardAdvisor.Reason(s, s.offers[index]); }
     }
+    // Uniform random pick with its own seeded RNG (RL analysis: rule-based vs random card choice).
+    public sealed class RandomRewardChooser : IRewardChooser {
+        readonly System.Random random;
+        public RandomRewardChooser(int seed) { random = new System.Random(seed); }
+        public string Name { get { return "무작위"; } }
+        public int Select(Simulation s) { return s.offers.Count == 0 ? -1 : random.Next(s.offers.Count); }
+        public string Reason(Simulation s, int index) { return Name; }
+    }
     // Fixed baseline used by QA to check that Simulation honours an injected chooser.
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
     public sealed class FixedRewardChooser : IRewardChooser {

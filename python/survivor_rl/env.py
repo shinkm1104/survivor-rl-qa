@@ -26,7 +26,9 @@ _RECORD = np.dtype([("obs", "<f4", OBS_SIZE), ("time", "<f4"), ("kills", "<f4"),
 
 
 class SurvivorEnv:
-    def __init__(self, num_envs, max_time=300.0, exe=DEFAULT_EXE, log_dir=None):
+    def __init__(self, num_envs, max_time=300.0, exe=DEFAULT_EXE, log_dir=None, chooser="random"):
+        # chooser: level-up card choice inside Unity. "random" (seeded per game) is the default for movement
+        # learning and balance checks; "rule" is the hand-written RewardAdvisor, kept as a comparison.
         self.num_envs = num_envs
         self.max_time = max_time
         server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -38,7 +40,7 @@ class SurvivorEnv:
         log_dir.mkdir(parents=True, exist_ok=True)
         log = log_dir / f"rl-server-{port}.log"
         self.proc = subprocess.Popen([str(exe), "-batchmode", "-nographics", "--rl-server", f"--port={port}",
-                                      "-logFile", str(log)])
+                                      "-logFile", str(log)] + (["--chooser=random"] if chooser == "random" else []))
         try:
             self.sock, _ = server.accept()
         finally:
@@ -81,6 +83,23 @@ class SurvivorEnv:
         reward = np.where(dead, DEATH_REWARD, ALIVE_REWARD).astype(np.float32)
         return rec["obs"].copy(), reward, terminated, truncated, self._info(rec)
 
+    def upgrades(self):
+        """Per-slot upgrade state, for analysis. See RlServer.WriteInfo."""
+        self.file.write(b"I")
+        self.file.flush()
+        n = struct.unpack("<i", self.file.read(4))[0]
+        keys = ["damage_bonus", "rate_bonus", "radius_bonus", "life_bonus", "hp_bonus", "speed_bonus", "crit_bonus",
+                "max_hp", "damage_dealt"]
+        out = []
+        for line in self.file.read(n).decode("utf-8").splitlines():
+            f = line.split("	")
+            d = {k: float(v) for k, v in zip(keys, f)}
+            d["infusions"] = f[9]
+            d["owned"] = f[10]
+            d["choices"] = f[11]
+            out.append(d)
+        return out
+
     @staticmethod
     def _info(rec):
         return {k: rec[k].copy() for k in ("time", "kills", "damage", "hp", "level")}
@@ -104,7 +123,7 @@ class SurvivorEnv:
         self.close()
 
 
-def run_episodes(env, policy, jobs, on_step=None):
+def run_episodes(env, policy, jobs, on_step=None, upgrades=False):
     """Play every (class, seed) in jobs with policy(obs, classes) -> actions. Returns one dict per job.
 
     on_step(obs, actions, reward, next_obs, terminated, truncated, classes, active) lets training hook in.
@@ -132,12 +151,15 @@ def run_episodes(env, policy, jobs, on_step=None):
             on_step(obs, actions, reward, next_obs, term, trunc, env.classes.copy(), active)
         finished = active & (term | trunc)
         mask = np.zeros(n, bool)
+        ups = env.upgrades() if upgrades and finished.any() else None
         for i in np.flatnonzero(finished):
             j = slot_job[i]
             cls, seed = jobs[j]
             results[j] = {"class": int(cls), "seed": int(seed), "time": float(info["time"][i]),
                           "dead": bool(term[i]), "kills": int(info["kills"][i]),
                           "damage": float(info["damage"][i]), "level": int(info["level"][i])}
+            if ups is not None:
+                results[j].update(ups[i])
             done_count += 1
             if next_job < len(jobs):
                 slot_job[i] = next_job

@@ -35,10 +35,13 @@ namespace SurvivorLab {
             Application.targetFrameRate=60; balance=Balance.Load();
             // Headless RL environment: SurvivorLab.exe -batchmode -nographics --rl-server --port=N
             foreach(var arg in Environment.GetCommandLineArgs()) if(arg=="--rl-server") {
-                int port=0;
-                foreach(var a in Environment.GetCommandLineArgs()) if(a.StartsWith("--port=")) port=int.Parse(a.Substring(7));
+                int port=0; bool randomChooser=false;
+                foreach(var a in Environment.GetCommandLineArgs()) {
+                    if(a.StartsWith("--port=")) port=int.Parse(a.Substring(7));
+                    if(a=="--chooser=random") randomChooser=true;
+                }
                 int code=0;
-                try { RlServer.Run(balance,port); } catch(Exception e) { Debug.LogException(e); code=1; }
+                try { RlServer.Run(balance,port,randomChooser); } catch(Exception e) { Debug.LogException(e); code=1; }
                 Application.Quit(code); return;
             }
             LoadArt();
