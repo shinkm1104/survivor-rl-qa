@@ -1,0 +1,17 @@
+{
+  "cls": 3,
+  "steps": 10000000,
+  "envs": 16,
+  "alpha": 0.1,
+  "gamma": 0.99,
+  "eps_start": 1.0,
+  "eps_end": 0.05,
+  "eps_steps": 2000000,
+  "eval_every": 500000,
+  "seed": 0,
+  "states": "orb",
+  "chooser": "random",
+  "max_time": 300,
+  "out": "../results/q-learning-steps",
+  "resume": false
+}

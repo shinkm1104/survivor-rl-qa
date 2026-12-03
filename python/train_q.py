@@ -46,6 +46,7 @@ def main():
     ap.add_argument("--chooser", choices=["rule", "random"], default="random", help="level-up card choice inside Unity")
     ap.add_argument("--max-time", type=float, default=300)
     ap.add_argument("--out", default="../results/q-learning")
+    ap.add_argument("--resume", action="store_true", help="같은 이름의 결과가 있으면 그 Q 표에서 --steps까지 이어서 학습")
     args = ap.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -59,6 +60,19 @@ def main():
     train_seconds = 0.0
     recent = []
     curve = []
+    if args.resume and (out / f"curve_{tag}.csv").exists():
+        # Continue a finished run up to a larger --steps: same table, same curve, fresh training seeds.
+        with open(out / f"curve_{tag}.csv", encoding="utf-8") as f:
+            ints = {"steps", "episodes", "visited_states", "num_states"}
+            curve = [{k: (None if v in ("", "None") else int(float(v)) if k in ints else float(v)) for k, v in r.items()}
+                     for r in csv.DictReader(f)]
+        learner.q = np.load(out / f"q_{tag}.npy")
+        learner.visits = np.load(out / f"visits_{tag}.npy")
+        last = curve[-1]
+        steps, episodes, train_seconds = int(last["steps"]), int(last["episodes"]), float(last["train_seconds"])
+        next_eval = (steps // args.eval_every + 1) * args.eval_every
+        rng = np.random.default_rng([args.seed * 1000 + args.cls, steps])
+        print(f"이어서 학습: {steps:,}스텝 → {args.steps:,}스텝", flush=True)
 
     def log_point(val_env):
         nonlocal train_seconds
