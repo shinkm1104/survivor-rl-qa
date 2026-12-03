@@ -15,11 +15,11 @@ from survivor_rl.qlearning import QPolicy
 EVAL_SEEDS = range(900000, 900040)
 
 
-def make_policy(name, q_dir):
+def make_policy(name, q_dir, q_tag=None):
     if name in bots.BOTS:
         return bots.BOTS[name]()
     if name == "q":
-        return QPolicy.load_dir(q_dir)
+        return QPolicy.load_dir(q_dir, q_tag)
     raise ValueError(name)
 
 
@@ -34,6 +34,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--agents", nargs="+", default=["still", "random", "flee", "kite"])
     ap.add_argument("--q-dir", default="../results/q-learning")
+    ap.add_argument("--q-tag", default=None, help="train_q.py 결과 이름 꼬리, 예: base_seed0")
     ap.add_argument("--out", default="../results/eval")
     ap.add_argument("--max-time", type=float, default=300)
     ap.add_argument("--classes", type=int, nargs="+", default=[0, 1, 2, 3])
@@ -47,7 +48,7 @@ def main():
     all_rows, summary = [], []
     with SurvivorEnv(num_envs=40, max_time=args.max_time, chooser=args.chooser) as env:
         for name in args.agents:
-            rows = run_episodes(env, make_policy(name, args.q_dir), jobs, upgrades=args.upgrades)
+            rows = run_episodes(env, make_policy(name, args.q_dir, args.q_tag), jobs, upgrades=args.upgrades)
             for r in rows:
                 r["agent"] = name
             all_rows += rows
