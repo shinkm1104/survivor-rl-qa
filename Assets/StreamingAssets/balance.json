@@ -64,13 +64,16 @@
       "spacing": 0,
       "length": 0,
       "width": 0,
-      "telegraph": 0
+      "telegraph": 0,
+      "hp": 150,
+      "dodge": 0,
+      "moveSpeed": 0
     },
     {
       "id": "orb",
       "name": "마탄술사 / 추적 마법탄",
       "damage": 17.0,
-      "fireRate": 1.150305986,
+      "fireRate": 0.978,
       "radius": 0.3,
       "range": 10,
       "speed": 12,
@@ -78,21 +81,27 @@
       "spacing": 0,
       "length": 0,
       "width": 0,
-      "telegraph": 0
+      "telegraph": 0,
+      "hp": 0,
+      "dodge": 0,
+      "moveSpeed": 0
     },
     {
       "id": "trail",
       "name": "바위술사 / 바위 자취",
-      "damage": 3.3810001,
+      "damage": 4.0,
       "fireRate": 2,
-      "radius": 0.65,
+      "radius": 1.2,
       "range": 0,
       "speed": 0,
       "life": 2.3,
       "spacing": 0.6,
       "length": 0,
       "width": 0,
-      "telegraph": 0
+      "telegraph": 0,
+      "hp": 0,
+      "dodge": 0,
+      "moveSpeed": 0
     },
     {
       "id": "slam",
@@ -106,7 +115,10 @@
       "spacing": 0,
       "length": 5,
       "width": 3,
-      "telegraph": 0.3
+      "telegraph": 0.3,
+      "hp": 0,
+      "dodge": 30,
+      "moveSpeed": 0
     }
   ],
   "xpSegments": [

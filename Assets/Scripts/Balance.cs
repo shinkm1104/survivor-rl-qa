@@ -15,6 +15,8 @@ namespace SurvivorLab {
     [Serializable] public class SpellDefinition {
         public string id, name; public float damage, fireRate;
         public float radius, range, speed, life, spacing, length, width, telegraph;
+        // Per-mage overrides of playerHp, baseDodge and playerSpeed. 0 (or missing) keeps the shared default.
+        public float hp, dodge, moveSpeed;
     }
     [Serializable] public class XpSegment { public int minLevel; public float baseValue, growth; }
     // Active from `start` seconds until the next wave. The spawner keeps at least minEnemies alive.

@@ -53,8 +53,11 @@ namespace SurvivorLab {
         public int MaxScrolls { get { return b.maxScrolls > 0 ? Mathf.Min(b.maxScrolls, b.scrolls.Length) : b.scrolls.Length; } }
         public Simulation(Balance config, int cls, int seed) {
             b = config; classIndex = cls; random = new System.Random(seed);
-            hp = maxHp = b.playerHp; spawnAt = b.spawnInterval; scrollAt = b.scrollPeriod;
+            hp = maxHp = BaseHp; spawnAt = b.spawnInterval; scrollAt = b.scrollPeriod;
         }
+        public float BaseHp { get { return Spell.hp > 0 ? Spell.hp : b.playerHp; } }
+        public float Dodge { get { return Spell.dodge > 0 ? Spell.dodge : b.baseDodge; } }
+        public float BaseSpeed { get { return Spell.moveSpeed > 0 ? Spell.moveSpeed : b.playerSpeed; } }
         public float Param(string id, string key, float fallback = 0) {
             return owned.Contains(id) ? b.Scroll(id).Get(key, fallback) : 0;
         }
@@ -66,7 +69,7 @@ namespace SurvivorLab {
                 bonus += Armor * Param("offensive_defense", "moveSpeedPercentPerArmor");
                 bonus += breathStacks * Param("second_breath", "moveSpeedPercentPerStack");
                 if (time < fleeUntil) bonus += Param("fight_or_flight", "moveSpeedPercent");
-                return b.playerSpeed * Mathf.Max(b.movementFloor, 1 + bonus / 100);
+                return BaseSpeed * Mathf.Max(b.movementFloor, 1 + bonus / 100);
             }
         }
         public float Interval {
@@ -275,7 +278,7 @@ namespace SurvivorLab {
         public void Heal(float amount) { hp = Mathf.Min(maxHp, hp + amount); }
         public void TakeDamage(float raw) {
             if (Done) return;
-            if (random.NextDouble() * 100 < b.baseDodge) { Heal(raw * Param("evasion_mend", "healAvoidedDamagePercent") / 100); return; }
+            if (random.NextDouble() * 100 < Dodge) { Heal(raw * Param("evasion_mend", "healAvoidedDamagePercent") / 100); return; }
             float damage = raw * 100 / (100 + Mathf.Max(0, Armor));
             float absorb = Mathf.Min(shield, damage); shield -= absorb; damage -= absorb;
             hp = Mathf.Max(0, hp - damage); damageTaken += damage;

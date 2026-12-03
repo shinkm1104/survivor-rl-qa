@@ -29,12 +29,12 @@ namespace SurvivorLab {
             s=new Simulation(b,0,17); s.GrantScroll("shield");
             Check(s.shield==0,"shield not granted immediately");
             for(int i=0;i<601;i++) { s.enemies.Clear(); s.Step(Vector2.zero,0.05f,true); }
-            Check(Near(s.shield,10),"shield at 30 seconds");
+            Check(Near(s.shield,s.maxHp*s.Param("shield","maxHpPercent")/100),"shield at 30 seconds");
             s.shield=4; for(int i=0;i<602;i++) { s.enemies.Clear(); s.Step(Vector2.zero,0.05f,true); }
             Check(Near(s.shield,4),"shield remaining is not replenished");
             s=new Simulation(b,0,18); s.GrantScroll("regeneration"); s.hp=50;
             for(int i=0;i<101;i++) { s.enemies.Clear(); s.Step(Vector2.zero,0.05f,true); }
-            Check(Near(s.hp,51),"regeneration heals one percent");
+            Check(Near(s.hp,50+s.maxHp*s.Param("regeneration","healMaxHpPercent")/100),"regeneration heals one percent");
             s=new Simulation(b,2,19); s.rocks.Add(new Rock{pos=Vector2.zero,expires=10}); s.rocks.Add(new Rock{pos=Vector2.zero,expires=10});
             var e=new Enemy{id=1,hp=1000,pos=new Vector2(0.5f,0)}; s.enemies.Add(e); s.Step(Vector2.zero,0.5f,true);
             Check(s.damageDealt<=s.Damage*b.baseCritMultiplier+0.01f,"overlapping rocks deduplicate damage");
@@ -97,7 +97,7 @@ namespace SurvivorLab {
             s.offers.Add(new Reward{id="speed",value=4}); s.offers.Add(new Reward{id="damage",value=35}); s.offers.Add(new Reward{id="hp",value=10});
             Check(RewardAdvisor.Select(s)==1,"AI reward selection is not fixed to first card");
             s.hp=10; Check(RewardAdvisor.Select(s)==2,"AI prioritizes health when critically low");
-            s.ChooseAutomatically(); Check(s.automaticChoices==1 && s.maxHp==b.playerHp+10 && s.lastAutoChoice!="","automatic reward applies and records decision");
+            s.ChooseAutomatically(); Check(s.automaticChoices==1 && s.maxHp==s.BaseHp+10 && s.lastAutoChoice!="","automatic reward applies and records decision");
             s=new Simulation(b,1,501);
             s.offers.Add(new Reward{id="Fire",infusion=true}); s.offers.Add(new Reward{id="Lightning",infusion=true}); s.offers.Add(new Reward{id="Dark",infusion=true});
             Check(RewardAdvisor.Select(s)==1,"orb AI favors chain-lightning infusion among offered cards");

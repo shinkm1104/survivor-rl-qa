@@ -217,8 +217,10 @@ namespace SurvivorLab {
                 if(!Sprite("drop"+i,d.potion?"items/potion":"items/xp",d.pos+new Vector2(0,Mathf.Sin(sim.time*4+i)*0.08f),d.potion?0.95f:0.8f,d.potion?0.95f:0.8f,Color.white,0.05f))
                     Item("drop"+i,PrimitiveType.Sphere,d.pos,Vector3.one*(d.potion?0.5f:0.42f),d.potion?Color.green:new Color(0.4f,0.65f,1));
             }
-            for(int i=0;i<sim.rocks.Count;i++) if(!Sprite("rock"+i,"items/rock",sim.rocks[i].pos,1,1,Color.white,0.04f))
-                Item("rock"+i,PrimitiveType.Sphere,sim.rocks[i].pos,new Vector3(0.65f,0.25f,0.65f),new Color(0.65f,0.5f,0.3f));
+            // Rock art scales with the hit radius (the art was drawn for radius 0.65).
+            float rockScale=sim.Spell.radius/0.65f;
+            for(int i=0;i<sim.rocks.Count;i++) if(!Sprite("rock"+i,"items/rock",sim.rocks[i].pos,rockScale,rockScale,Color.white,0.04f))
+                Item("rock"+i,PrimitiveType.Sphere,sim.rocks[i].pos,new Vector3(0.65f*rockScale,0.25f,0.65f*rockScale),new Color(0.65f,0.5f,0.3f));
             for(int i=0;i<sim.bolts.Count;i++) if(!Sprite("bolt"+i,"items/bolt",sim.bolts[i].pos,1.1f,1.1f,SpellColor(),0.4f))
                 Item("bolt"+i,PrimitiveType.Sphere,sim.bolts[i].pos,Vector3.one*0.35f,SpellColor());
             var nearest=sim.NearestXp();
