@@ -23,6 +23,13 @@
 | 바위술사 | 공격 | 지나간 자리에 바위를 남기고, 닿은 적이 피해를 입습니다 (크기 1.2, 2.3초 유지) | 피해, 바위 크기 | 4.0 | 초당 2회 | 18% |
 | 박수술사 | 근접 | 바라보는 방향 앞(5×3)을 0.3초 예고 뒤 칩니다 | 회피 30% | 18 | 초당 0.35회 | 17% |
 
+<table>
+<tr><td align="center"><img src="docs/media/attack-wave.png" width="360"><br>파동술사: 주위로 파동</td>
+<td align="center"><img src="docs/media/attack-bolt.png" width="360"><br>마탄술사: 마법탄</td></tr>
+<tr><td align="center"><img src="docs/media/attack-rock.png" width="360"><br>바위술사: 지나간 자리의 바위</td>
+<td align="center"><img src="docs/media/attack-clap.png" width="360"><br>박수술사: 앞쪽 예고 후 타격</td></tr>
+</table>
+
 [Releases](https://github.com/shinkm1104/survivor-rl-qa/releases/latest)에서 Windows용 ZIP을 받아 `SurvivorLab.exe`로 직접 해볼 수 있습니다. 조작은 WASD로 이동, 1, 2, 3으로 카드 선택, Space로 일시 정지입니다.
 
 ## 구현 계획
@@ -78,7 +85,7 @@
 | 정지 봇 | 가만히 서 있습니다. 공격은 자동이라 몰려오는 적을 맞기만 합니다 |
 | 무작위 봇 | 매 스텝 정지 + 8방향 중 하나를 무작위로 고릅니다 |
 | 도주 봇 | 가장 가까운 적의 반대 방향으로 계속 달아납니다 |
-| 회피+사냥 봇 | 반경 7 안의 적들에게서 멀어지되 옆으로 돌며 벽을 피합니다. 위협이 작으면 경험치 구슬을 모으러 갑니다 |
+| 회피+사냥 봇 | 반경 7 안 적마다 거리의 역수(1÷거리)를 더해 위협으로 삼습니다. 합이 0.6 이상이면 가까운 적일수록 강하게 밀려나는 쪽으로 달아나면서 아레나 중앙 쪽으로 옆으로 돌고 벽을 피합니다. 0.6 미만이면 가장 가까운 경험치 구슬로 갑니다 |
 
 평균 생존 시간 / 5분 생존율. 레벨업 카드 무작위, 평가 시드 100판.
 
