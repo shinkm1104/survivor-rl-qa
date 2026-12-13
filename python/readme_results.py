@@ -17,7 +17,7 @@ LABEL = {"base": "기본 648", "orb": "+구슬 방향 3,240", "enemy2": "+두 �
 NAME_ONLY = {"base": "기본", "orb": "+구슬 방향", "enemy2": "+두 번째 적 방향"}
 SHORT = {"base": "기본", "orb": "구슬", "enemy2": "두번째적"}
 COLOR = {"base": "#2563eb", "orb": "#d97706", "enemy2": "#16a34a"}
-BOTS = [("still", "정지 봇"), ("random", "무작위 봇"), ("flee", "도주 봇"), ("kite", "회피·사냥 봇")]
+BOTS = [("still", "정지 봇"), ("random", "무작위 봇"), ("flee", "도주 봇"), ("kite", "회피+사냥 봇")]
 MILESTONES = [5_000_000, 10_000_000, 15_000_000, 20_000_000]
 WINDOW = 4  # 이동 지점 앞의 검증 점 4개(200만 스텝) 평균. 점 하나는 흔들림이 크다
 FONT = "font-family=\"'Malgun Gothic','Apple SD Gothic Neo','Noto Sans CJK KR',sans-serif\""
@@ -67,7 +67,7 @@ def svg_curves(report):
             out.append(f'<text x="{X(m)}" y="{oy + ph + 16}" text-anchor="middle" fill="#444">{m // 1_000_000}M</text>')
         if kite:
             out.append(f'<line x1="{ox}" x2="{ox + pw}" y1="{Y(kite)}" y2="{Y(kite)}" stroke="#6b7280" stroke-dasharray="5 4"/>'
-                       f'<text x="{ox + pw - 4}" y="{Y(kite) - 4}" text-anchor="end" fill="#6b7280">회피·사냥 봇 {kite:.0f}초</text>')
+                       f'<text x="{ox + pw - 4}" y="{Y(kite) - 4}" text-anchor="end" fill="#6b7280">회피+사냥 봇 {kite:.0f}초</text>')
         for st in STATES:
             r = runs[(i, st)]
             pts = " ".join(f"{X(k * 500_000):.1f},{Y(v):.1f}" for k, v in sorted(grid(r).items()))
@@ -85,7 +85,7 @@ def svg_curves(report):
 def svg_states(report):
     w, h, left, top, pw, ph = 920, 420, 70, 60, 800, 270
     cols = ["q-base", "q-orb", "q-enemy2", "kite"]
-    cname = {"q-base": "기본 648", "q-orb": "+구슬 3,240", "q-enemy2": "+두 번째 적 2,592", "kite": "회피·사냥 봇"}
+    cname = {"q-base": "기본 648", "q-orb": "+구슬 3,240", "q-enemy2": "+두 번째 적 2,592", "kite": "회피+사냥 봇"}
     colr = {"q-base": COLOR["base"], "q-orb": COLOR["orb"], "q-enemy2": COLOR["enemy2"], "kite": "#9ca3af"}
     ymax = max(report["final"][c][str(i)]["mean_time"] for c in cols for i in range(4)) * 1.1
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" {FONT} font-size="12">',
@@ -139,12 +139,12 @@ def build_markdown(report):
           "| 정지 봇 | 가만히 서 있습니다. 공격은 자동이라 몰려오는 적을 맞기만 합니다 |",
           "| 무작위 봇 | 매 스텝 정지 + 8방향 중 하나를 무작위로 고릅니다 |",
           "| 도주 봇 | 가장 가까운 적의 반대 방향으로 계속 달아납니다 |",
-          "| 회피·사냥 봇 | 반경 7 안의 적들에게서 멀어지되 옆으로 돌며 벽을 피합니다. 위협이 작으면 경험치 구슬을 모으러 갑니다 |", "",
+          "| 회피+사냥 봇 | 반경 7 안의 적들에게서 멀어지되 옆으로 돌며 벽을 피합니다. 위협이 작으면 경험치 구슬을 모으러 갑니다 |", "",
           f"평균 생존 시간 / 5분 생존율. 레벨업 카드 무작위, 평가 시드 {bot_n}판.", "",
           "| 봇 | " + " | ".join(NAMES) + " |", "|---|" + "---:|" * 4]
     for key, label in BOTS:
         L.append(f"| {label} | " + " | ".join(f"{fin[key][str(i)]['mean_time']:.0f}초 / {pct(fin[key][str(i)]['clear_rate'])}" for i in range(4)) + " |")
-    L += ["", "- 회피·사냥 봇의 5분 생존율을 마법사 넷 모두 15\\~25%에 두는 것이 밸런스 목표입니다([밸런스 기록](docs/rl/balance.md)).",
+    L += ["", "- 회피+사냥 봇의 5분 생존율을 마법사 넷 모두 15\\~25%에 두는 것이 밸런스 목표입니다([밸런스 기록](docs/rl/balance.md)).",
           "- 바위술사 정지 봇은 움직여야 바위가 생기는 구조라 12초에 죽습니다(설계).", ""]
 
     L += ["### Tabular Q-learning (표 기반)", "",
@@ -156,7 +156,7 @@ def build_markdown(report):
           "30개짜리 연속 관측은 표에 넣을 수 없어서 구간으로 나눕니다. 기본 상태는 이전 버전의 구성을 그대로 쓴 것입니다.", "",
           "| 값 | 구간 | 개수 |", "|---|---|---:|",
           "| 가장 가까운 적의 방향 | 8방향 | 8 |", "| 가장 가까운 적의 거리 | 가까움 / 중간 / 멂 | 3 |",
-          "| 벽 근처 | 가로(왼쪽·없음·오른쪽) × 세로(아래·없음·위) | 9 |", "| 체력 | 낮음 / 중간 / 높음 | 3 |",
+          "| 벽 근처 | 가로(왼쪽, 없음, 오른쪽) × 세로(아래, 없음, 위) | 9 |", "| 체력 | 낮음 / 중간 / 높음 | 3 |",
           "| **합계** | 8 × 3 × 9 × 3 | **648** |", "",
           "- 648 × 행동 9개 = 5,832칸입니다. 표가 이보다 크면 학습 중 한 번도 방문하지 못하는 칸이 늘어납니다.",
           "- 구간 경계값은 봇 플레이를 보고 정한 값이 아닙니다.", ""]
@@ -198,11 +198,11 @@ def build_markdown(report):
         L.append(f"| {NAME_ONLY[st]} | {rs[0]['num_states']:,} | {avg:.0f}초 | {np.mean([r['train_seconds'] for r in rs]):.0f}초 | "
                  f"{np.mean([r['mean_visits_per_cell'] for r in rs]):,.0f}번 | {(1 - np.mean([r['visited_ratio'] for r in rs])) * 100:.0f}% |")
     kite_avg = np.mean([fin["kite"][str(c)]["mean_time"] for c in range(4)])
-    L += [f"| (참고) 회피·사냥 봇 | | {kite_avg:.0f}초 | | | |", "",
+    L += [f"| (참고) 회피+사냥 봇 | | {kite_avg:.0f}초 | | | |", "",
           "![상태 크기별 성능](docs/img/q-states.svg)", ""]
     D += ["", "## 상태 크기별 최종 평가", "", "마법사별 평균 생존 시간 / 5분 생존율.", "",
           "| 에이전트 | " + " | ".join(NAMES) + " | 평균 |", "|---|" + "---:|" * 5]
-    for key, label in [("q-base", "Q 기본 648"), ("q-orb", "Q +구슬 방향 3,240"), ("q-enemy2", "Q +두 번째 적 방향 2,592"), ("kite", "회피·사냥 봇")]:
+    for key, label in [("q-base", "Q 기본 648"), ("q-orb", "Q +구슬 방향 3,240"), ("q-enemy2", "Q +두 번째 적 방향 2,592"), ("kite", "회피+사냥 봇")]:
         cells = [f"{fin[key][str(c)]['mean_time']:.0f}초 / {pct(fin[key][str(c)]['clear_rate'])}" for c in range(4)]
         D.append(f"| {label} | " + " | ".join(cells) + f" | {np.mean([fin[key][str(c)]['mean_time'] for c in range(4)]):.0f}초 |")
     return "\n".join(L), "\n".join(D) + "\n"
