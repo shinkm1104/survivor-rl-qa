@@ -130,6 +130,8 @@ def build_markdown(report):
     bot_n = n_games.get("kite", 0)
     q_n = n_games.get("q-base", 0)
     L = []
+    D = ["# 2단계 결과 상세 표", "",
+         "README 결과 요약의 근거가 되는 표와 그래프 데이터입니다. `python/readme_results.py`가 `results/step2-q-steps/report.json`에서 만듭니다. 설정과 해석은 [2단계 문서](02-q-learning.md)에 있습니다.", ""]
 
     L += ["### 봇 결과", "",
           "학습하지 않는 규칙 기반 봇 4개입니다. 모두 에이전트와 같은 관측을 보고 같은 행동 9개를 씁니다. 이후 학습 에이전트가 넘어야 하는 기준선입니다.", "",
@@ -147,18 +149,20 @@ def build_markdown(report):
 
     L += ["### Tabular Q-learning (표 기반)", "",
           "상태 × 행동 칸마다 \"이 상황에서 이 행동의 가치\"를 적어 두는 표를 직접 채우는 방식입니다. 표가 작아서 어떤 정보를 쓰고 어떻게 한계에 부딪히는지가 그대로 보입니다. [2단계 결과 전문](docs/rl/02-q-learning.md)", "",
-          "#### 왜 상태가 648개인가", "",
+          "- 상태는 648개입니다: 가장 가까운 적의 방향 8 × 거리 3 × 벽 근처 9 × 체력 3. 가까운 적 하나만 보고 나머지 적과 경험치 구슬은 버립니다. [구간 설명](docs/rl/results-detail.md)",
+          "- 그 한계가 병목인지 확인하려고 정보를 더한 변형 2개(+구슬 방향, +두 번째 적 방향)를 같이 돌렸습니다.", ""]
+
+    D += ["## 왜 상태가 648개인가", "",
           "30개짜리 연속 관측은 표에 넣을 수 없어서 구간으로 나눕니다. 기본 상태는 이전 버전의 구성을 그대로 쓴 것입니다.", "",
           "| 값 | 구간 | 개수 |", "|---|---|---:|",
           "| 가장 가까운 적의 방향 | 8방향 | 8 |", "| 가장 가까운 적의 거리 | 가까움 / 중간 / 멂 | 3 |",
           "| 벽 근처 | 가로(왼쪽·없음·오른쪽) × 세로(아래·없음·위) | 9 |", "| 체력 | 낮음 / 중간 / 높음 | 3 |",
           "| **합계** | 8 × 3 × 9 × 3 | **648** |", "",
           "- 648 × 행동 9개 = 5,832칸입니다. 표가 이보다 크면 학습 중 한 번도 방문하지 못하는 칸이 늘어납니다.",
-          "- 가까운 적 하나만 보고 나머지 적과 경험치 구슬은 버립니다. 구간 경계값은 봇 플레이를 보고 정한 값이 아닙니다.",
-          "- 이 한계가 정말 병목인지 확인하려고 정보를 더한 변형 2개를 같이 돌렸습니다(아래 \"표를 키웠을 때\").", ""]
+          "- 구간 경계값은 봇 플레이를 보고 정한 값이 아닙니다.", ""]
 
     L += ["#### 학습량을 늘렸을 때", "",
-          "처음에는 마법사당 **1,000만 스텝**으로 학습했습니다. 12개 조합(마법사 4 × 상태 3) 중 3개가 끝까지 오르고 있어서 **36개 실행 전부를 2,000만 스텝으로 늘렸습니다.** 2,000만에서는 걸리는 조합이 1,000만 때와 달라 검증 흔들림으로 보고 더 늘리지 않았습니다.", "",
+          "처음에는 마법사당 **1,000만 스텝**으로 학습했습니다. 12개 조합(마법사 4 × 상태 3) 중 3개가 끝까지 오르고 있어서 **36개 실행 전부를 2,000만 스텝으로 늘렸습니다.** 2,000만에서는 같은 기준에 걸리는 조합이 없어 더 늘리지 않았습니다.", "",
           f"검증 평균 생존 시간(초)입니다. 점 하나는 흔들려서 각 지점은 직전 {WINDOW}개 점(200만 스텝) 평균이고, 마법사 네 명을 평균했습니다.", "",
           "| 상태 | 500만 | 1,000만 | 1,500만 | 2,000만 | 500만→1,000만 | 1,000만→1,500만 | 1,500만→2,000만 |", "|---|---:|---:|---:|---:|---:|---:|---:|"]
     per_mage = {}
@@ -168,21 +172,21 @@ def build_markdown(report):
         avg = np.mean(vals, axis=0)
         d = np.diff(avg)
         L.append(f"| {LABEL[st]} | " + " | ".join(f"{v:.0f}" for v in avg) + " | " + " | ".join(sgn(x) for x in d) + " |")
-    L += ["", "<details><summary>마법사별 표 보기</summary>", "", "| 마법사 | 상태 | 500만 | 1,000만 | 1,500만 | 2,000만 | 500만→1,000만 | 1,000만→1,500만 | 1,500만→2,000만 |", "|---|---|---:|---:|---:|---:|---:|---:|---:|"]
+    L += [""]
+    D += ["## 마법사별 학습량 표", "", "검증 평균 생존 시간(초), 직전 4개 점 평균.", "", "| 마법사 | 상태 | 500만 | 1,000만 | 1,500만 | 2,000만 | 500만→1,000만 | 1,000만→1,500만 | 1,500만→2,000만 |", "|---|---|---:|---:|---:|---:|---:|---:|---:|"]
     for c in range(4):
         for st in STATES:
             v = per_mage[st][c]
             d = np.diff(v)
-            L.append(f"| {NAMES[c]} | {LABEL[st]} | " + " | ".join(f"{x:.0f}" for x in v) + " | " + " | ".join(sgn(x) for x in d) + " |")
-    L += ["", "</details>", "", "![학습 곡선](docs/img/q-curves.svg)", "",
-          "<details><summary>그래프 데이터 보기 (50만 스텝마다 검증 평균 생존 시간, 초)</summary>", ""]
+            D.append(f"| {NAMES[c]} | {LABEL[st]} | " + " | ".join(f"{x:.0f}" for x in v) + " | " + " | ".join(sgn(x) for x in d) + " |")
+    L += ["![학습 곡선](docs/img/q-curves.svg)", "", "[그래프 데이터 표](docs/rl/results-detail.md)", ""]
+    D += ["", "## 학습 곡선 데이터", "", "50만 스텝마다 검증 평균 생존 시간(초), 시드 3개 평균.", ""]
     ks = sorted(grid(runs[(0, "base")]))
     head = "| 스텝 | " + " | ".join(f"{NAMES[c][:2]} {SHORT[st]}" for c in range(4) for st in STATES) + " |"
-    L += [head, "|---|" + "---:|" * 12]
+    D += [head, "|---|" + "---:|" * 12]
     for k in ks:
         row = [f"{grid(runs[(c, st)])[k]:.0f}" for c in range(4) for st in STATES]
-        L.append(f"| {k * 0.5:g}M | " + " | ".join(row) + " |")
-    L += ["", "</details>", ""]
+        D.append(f"| {k * 0.5:g}M | " + " | ".join(row) + " |")
 
     L += ["#### 표를 키웠을 때", "",
           "기본 상태에 정보를 하나씩 더했습니다. 표가 커진 만큼 성능이 따라오는지, 학습 비용은 어떻게 변하는지 봅니다.", "",
@@ -195,14 +199,13 @@ def build_markdown(report):
                  f"{np.mean([r['mean_visits_per_cell'] for r in rs]):,.0f}번 | {(1 - np.mean([r['visited_ratio'] for r in rs])) * 100:.0f}% |")
     kite_avg = np.mean([fin["kite"][str(c)]["mean_time"] for c in range(4)])
     L += [f"| (참고) 회피·사냥 봇 | | {kite_avg:.0f}초 | | | |", "",
-          "![상태 크기별 성능](docs/img/q-states.svg)", "",
-          "<details><summary>그래프 데이터 보기 (마법사별 평균 생존 시간 / 5분 생존율)</summary>", "",
+          "![상태 크기별 성능](docs/img/q-states.svg)", ""]
+    D += ["", "## 상태 크기별 최종 평가", "", "마법사별 평균 생존 시간 / 5분 생존율.", "",
           "| 에이전트 | " + " | ".join(NAMES) + " | 평균 |", "|---|" + "---:|" * 5]
     for key, label in [("q-base", "Q 기본 648"), ("q-orb", "Q +구슬 방향 3,240"), ("q-enemy2", "Q +두 번째 적 방향 2,592"), ("kite", "회피·사냥 봇")]:
         cells = [f"{fin[key][str(c)]['mean_time']:.0f}초 / {pct(fin[key][str(c)]['clear_rate'])}" for c in range(4)]
-        L.append(f"| {label} | " + " | ".join(cells) + f" | {np.mean([fin[key][str(c)]['mean_time'] for c in range(4)]):.0f}초 |")
-    L += ["", "</details>", ""]
-    return "\n".join(L)
+        D.append(f"| {label} | " + " | ".join(cells) + f" | {np.mean([fin[key][str(c)]['mean_time'] for c in range(4)]):.0f}초 |")
+    return "\n".join(L), "\n".join(D) + "\n"
 
 
 def main():
@@ -210,13 +213,15 @@ def main():
     ap.add_argument("--report", default="../results/step2-q-steps/report.json")
     ap.add_argument("--readme", default="../README.md")
     ap.add_argument("--img", default="../docs/img")
+    ap.add_argument("--detail", default="../docs/rl/results-detail.md")
     args = ap.parse_args()
     report = json.loads(Path(args.report).read_text(encoding="utf-8"))
     img = Path(args.img)
     img.mkdir(parents=True, exist_ok=True)
     (img / "q-curves.svg").write_text(svg_curves(report), encoding="utf-8")
     (img / "q-states.svg").write_text(svg_states(report), encoding="utf-8")
-    md = build_markdown(report)
+    md, detail = build_markdown(report)
+    Path(args.detail).write_text(detail, encoding="utf-8")
     readme = Path(args.readme)
     text = readme.read_text(encoding="utf-8")
     new = re.sub(r"(<!-- results:start -->\n).*?(<!-- results:end -->)", lambda m: m.group(1) + "\n" + md + "\n" + m.group(2), text, flags=re.S)
