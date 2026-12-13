@@ -13,5 +13,5 @@
   "chooser": "random",
   "max_time": 300,
   "out": "../results/q-learning-steps",
-  "resume": true
+  "resume": false
 }

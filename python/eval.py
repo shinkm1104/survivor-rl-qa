@@ -1,4 +1,4 @@
-"""평가 루프: 에이전트 x 마법사 4명 x 평가 시드 40판.
+"""평가 루프: 에이전트 x 마법사 4명 x 평가 시드 100판.
 
 uv run python eval.py --agents still random flee kite q --q-dir ../results/q-learning --out ../results/eval-step2
 """
@@ -12,7 +12,7 @@ from survivor_rl import bots
 from survivor_rl.env import CLASS_NAMES, SurvivorEnv, run_episodes
 from survivor_rl.qlearning import QPolicy
 
-EVAL_SEEDS = range(900000, 900040)
+EVAL_SEEDS = range(900000, 900100)
 
 
 def make_policy(name, q_dir, q_tag=None):
@@ -76,7 +76,7 @@ def main():
             s = next(x for x in summary if x["agent"] == name and x["class"] == c)
             cells.append(f"{s['mean_time']:.0f}초 / {s['clear_rate']*100:.0f}%")
         lines.append(f"| {name} | " + " | ".join(cells) + " |")
-    (out / "summary.md").write_text("평균 생존 시간 / 5분 완주율 (마법사당 40판)\n\n" + "\n".join(lines) + "\n", encoding="utf-8")
+    (out / "summary.md").write_text("평균 생존 시간 / 5분 완주율 (마법사당 100판)\n\n" + "\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
 
 

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" width="920" font-family="'Malgun Gothic','Apple SD Gothic Neo','Noto Sans CJK KR',sans-serif" font-size="12">
+<rect width="920" height="420" fill="#ffffff"/>
+<text x="460.0" y="26" text-anchor="middle" font-size="16" font-weight="bold" fill="#111">상태(표) 크기별 최종 평균 생존 시간 (초)</text>
+<line x1="70" x2="870" y1="330.0" y2="330.0" stroke="#e5e7eb"/><text x="64" y="334.0" text-anchor="end" fill="#444">0</text>
+<line x1="70" x2="870" y1="278.498836455194" y2="278.498836455194" stroke="#e5e7eb"/><text x="64" y="282.498836455194" text-anchor="end" fill="#444">50</text>
+<line x1="70" x2="870" y1="226.99767291038802" y2="226.99767291038802" stroke="#e5e7eb"/><text x="64" y="230.99767291038802" text-anchor="end" fill="#444">100</text>
+<line x1="70" x2="870" y1="175.496509365582" y2="175.496509365582" stroke="#e5e7eb"/><text x="64" y="179.496509365582" text-anchor="end" fill="#444">150</text>
+<line x1="70" x2="870" y1="123.99534582077601" y2="123.99534582077601" stroke="#e5e7eb"/><text x="64" y="127.99534582077601" text-anchor="end" fill="#444">200</text>
+<line x1="70" x2="870" y1="72.49418227596999" y2="72.49418227596999" stroke="#e5e7eb"/><text x="64" y="76.49418227596999" text-anchor="end" fill="#444">250</text>
+<text x="170.0" y="350" text-anchor="middle" fill="#111">파동술사</text>
+<rect x="90.0" y="230.0" width="38.5" height="100.0" fill="#2563eb"/><text x="109.2" y="226.0" text-anchor="middle" fill="#111">97</text>
+<rect x="136.2" y="238.8" width="38.5" height="91.2" fill="#d97706"/><text x="155.4" y="234.8" text-anchor="middle" fill="#111">88</text>
+<rect x="182.3" y="220.4" width="38.5" height="109.6" fill="#16a34a"/><text x="201.5" y="216.4" text-anchor="middle" fill="#111">106</text>
+<rect x="228.5" y="148.9" width="38.5" height="181.1" fill="#9ca3af"/><text x="247.7" y="144.9" text-anchor="middle" fill="#111">176</text>
+<text x="370.0" y="350" text-anchor="middle" fill="#111">마탄술사</text>
+<rect x="290.0" y="213.1" width="38.5" height="116.9" fill="#2563eb"/><text x="309.2" y="209.1" text-anchor="middle" fill="#111">114</text>
+<rect x="336.2" y="217.5" width="38.5" height="112.5" fill="#d97706"/><text x="355.4" y="213.5" text-anchor="middle" fill="#111">109</text>
+<rect x="382.3" y="217.7" width="38.5" height="112.3" fill="#16a34a"/><text x="401.5" y="213.7" text-anchor="middle" fill="#111">109</text>
+<rect x="428.5" y="97.2" width="38.5" height="232.8" fill="#9ca3af"/><text x="447.7" y="93.2" text-anchor="middle" fill="#111">226</text>
+<text x="570.0" y="350" text-anchor="middle" fill="#111">바위술사</text>
+<rect x="490.0" y="241.5" width="38.5" height="88.5" fill="#2563eb"/><text x="509.2" y="237.5" text-anchor="middle" fill="#111">86</text>
+<rect x="536.2" y="238.0" width="38.5" height="92.0" fill="#d97706"/><text x="555.4" y="234.0" text-anchor="middle" fill="#111">89</text>
+<rect x="582.3" y="222.4" width="38.5" height="107.6" fill="#16a34a"/><text x="601.5" y="218.4" text-anchor="middle" fill="#111">104</text>
+<rect x="628.5" y="84.5" width="38.5" height="245.5" fill="#9ca3af"/><text x="647.7" y="80.5" text-anchor="middle" fill="#111">238</text>
+<text x="770.0" y="350" text-anchor="middle" fill="#111">박수술사</text>
+<rect x="690.0" y="264.7" width="38.5" height="65.3" fill="#2563eb"/><text x="709.2" y="260.7" text-anchor="middle" fill="#111">63</text>
+<rect x="736.2" y="272.5" width="38.5" height="57.5" fill="#d97706"/><text x="755.4" y="268.5" text-anchor="middle" fill="#111">56</text>
+<rect x="782.3" y="267.8" width="38.5" height="62.2" fill="#16a34a"/><text x="801.5" y="263.8" text-anchor="middle" fill="#111">60</text>
+<rect x="828.5" y="152.5" width="38.5" height="177.5" fill="#9ca3af"/><text x="847.7" y="148.5" text-anchor="middle" fill="#111">172</text>
+<rect x="130" y="386" width="14" height="14" fill="#2563eb"/><text x="150" y="398" fill="#111">기본 648</text>
+<rect x="320" y="386" width="14" height="14" fill="#d97706"/><text x="340" y="398" fill="#111">+구슬 3,240</text>
+<rect x="510" y="386" width="14" height="14" fill="#16a34a"/><text x="530" y="398" fill="#111">+두 번째 적 2,592</text>
+<rect x="700" y="386" width="14" height="14" fill="#9ca3af"/><text x="720" y="398" fill="#111">회피·사냥 봇</text>
+</svg>

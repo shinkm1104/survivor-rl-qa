@@ -5,7 +5,7 @@ uv run python train_q.py --class 0 --steps 10000000 --seed 0 --states base
 - 학습량은 에피소드가 아니라 스텝으로 센다(마법사마다 판 길이가 달라서). 상한에 닿으면 새 판은 시작하지 않고
   진행 중인 판만 끝낸다.
 - 탐험률(ε)은 처음 --eps-steps 스텝 동안 매 스텝 선형으로 줄고, 그 뒤로는 --eps-end를 유지한다.
-- --eval-every 스텝마다 학습을 멈추고, 그때의 Q 표로 검증 시드 40판을 탐험률 0으로 플레이해 학습 곡선을 남긴다.
+- --eval-every 스텝마다 학습을 멈추고, 그때의 Q 표로 검증 시드 100판을 탐험률 0으로 플레이해 학습 곡선을 남긴다.
   검증 시드(800000~)는 최종 평가 시드(900000~)와 분리한다. 검증 판의 스텝은 학습량에 넣지 않는다.
 """
 import argparse
@@ -20,7 +20,7 @@ from survivor_rl.env import CLASS_NAMES, SurvivorEnv, run_episodes
 from survivor_rl.qlearning import QLearner
 
 TRAIN_SEED_MAX = 800000  # 검증 시드(800000~)·평가 시드(900000~)와 겹치지 않게
-VALIDATION_SEEDS = range(800000, 800040)
+VALIDATION_SEEDS = range(800000, 800100)
 
 
 def validate(env, learner, cls, max_time):
