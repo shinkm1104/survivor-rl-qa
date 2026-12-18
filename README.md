@@ -1,114 +1,150 @@
 # Survivor RL QA
 
-English · [한국어](README.ko.md) · [Play on Windows](https://github.com/shinkm1104/survivor-rl-qa/releases/latest)
+강화학습 에이전트가 서바이벌 게임을 직접 플레이하고, 그 결과로 게임을 자동 QA하는 것을 목표로 하는 프로젝트입니다. 같은 게임 위에서 Q-learning부터 PPO, 최신 논문 기법까지 알고리즘을 하나씩 쌓아 가며 비교합니다.
 
-I built a Unity survival game and a Python environment to compare movement policies under the same game rules. The current benchmark covers **tabular Q-learning and four scripted bots**. The longer-term goal is to use agents to catch balance regressions and replay failures.
+> **현재 상태:** 2단계(표 기반 Q-learning)까지 완료. 밸런스를 마법사 역할 기준으로 다시 잡고 스텝 기준으로 재학습했습니다. 다음은 3단계 DQN입니다. [결과](#지금까지-결과)
 
-## Does tracking a second enemy help?
+## 게임
 
-Every 100 ms of game time, Unity sends 30 observation values to Python and receives one of nine movement actions. I tested three ways to compress the observations into a Q-table.
+마법사 네 명 중 하나를 골라 몰려오는 적을 버티는 서바이벌 게임입니다. 이동만 조작하고 공격은 자동입니다. 30분을 버티면 생존 성공입니다.
 
-| Movement policy | States | Mean survival | Mean visits per state-action pair |
-|---|---:|---:|---:|
-| Random | | 52 s | |
-| Nearest enemy direction and distance, proximity to walls, health | 648 | 90 s | 3,431 |
-| Base + direction to the nearest experience orb | 3,240 | 86 s | 686 |
-| Base + direction to the second-nearest enemy | 2,592 | 95 s | 858 |
-| Handwritten evade-and-collect bot | | 203 s | |
+- 적이 떨어뜨린 경험치를 모아 레벨이 오르면 강화 카드 3장 중 하나를 고릅니다. 레벨 7과 14에는 속성(화염, 번개, 산성, 냉기, 암흑)을 붙입니다.
+- 1분마다 특수 효과 두루마리를 고릅니다(최대 2개).
+- 30초마다 웨이브가 바뀌며 적이 많아지고, 빨라지고, 단단해집니다. 박쥐는 빠르고, 유령은 줄지어 맵을 쓸고 지나갑니다.
 
-**Adding the second enemy helped the Rock mage survive 104 seconds instead of 86, but the Bolt mage slipped from 114 to 109.** Quadrupling the state count left each state-action pair with a quarter as many updates on average. Neither extension consistently improved survival across characters.
+### 마법사와 밸런스
 
-- **Training.** Four characters × three state representations × three training seeds gave 36 runs with a budget of 20 million steps each.
-- **Evaluation.** I capped episodes at 300 seconds, kept 100 validation seeds separate from 100 final evaluation seeds, and randomized upgrade choices with a fixed seed per game. The table averages final results across all four characters.
-- **Scope.** The Q-table estimates action values from structured observations. Survival time measures policy performance. A separate [action-conditioned position probe](docs/rl/dynamics.md) explores prediction in a Codex-assisted pilot using structured observations.
+체력 100, 회피 5%, 이동 속도 5를 기본값으로 두고, 마법사마다 강점을 하나씩 줍니다. 회피+사냥 봇이 카드를 무작위로 고르며 5분을 버티는 비율을 15\~25%에 맞췄습니다([밸런스 기록](docs/rl/balance.md)).
 
-[Unity observations](Assets/Scripts/RL/RlServer.cs) · [Python environment](python/survivor_rl/env.py) · [State encoding](python/survivor_rl/tabular.py) · [Experiment notes (KO)](docs/rl/02-q-learning.md) · [Evaluation files](results/step2-q-steps)
-
-## Play the game
-
-Choose a mage and survive for up to 30 minutes. Attacks fire automatically. Enemies drop experience orbs, and each level offers a choice of three upgrade cards. Pick an element at levels 7 and 14 and a scroll every minute until you have two. Waves change every 30 seconds.
-
-Download the [Windows ZIP](https://github.com/shinkm1104/survivor-rl-qa/releases/latest), extract the whole directory and run `SurvivorLab.exe`. Move with WASD or the arrow keys, select a card with 1, 2 or 3 and pause with Space.
+| 마법사 | 역할 | 공격 | 강점 | 피해 | 공격 속도 | 5분 생존율 |
+|---|---|---|---|---:|---:|---:|
+| 파동술사 | 탱커 | 주위에 동그란 파동을 퍼뜨립니다 (반경 2.0) | 체력 150 | 4.4 | 초당 1.44회 | 19% |
+| 마탄술사 | 기준 | 가장 가까운 적에게 마법탄을 쏩니다 (사거리 10) | 없음 | 17 | 초당 0.98회 | 20% |
+| 바위술사 | 공격 | 지나간 자리에 바위를 남기고, 닿은 적이 피해를 입습니다 (크기 1.2, 2.3초 유지) | 피해, 바위 크기 | 4.0 | 초당 2회 | 18% |
+| 박수술사 | 근접 | 바라보는 방향 앞(5×3)을 0.3초 예고 뒤 칩니다 | 회피 30% | 18 | 초당 0.35회 | 17% |
 
 <table>
-<tr><td><img src="docs/media/attack-wave.png" width="360" alt="Wave mage using a circular attack"><br>Wave · radial attack, extra health</td>
-<td><img src="docs/media/attack-bolt.png" width="360" alt="Bolt mage firing at a nearby enemy"><br>Bolt · projectile aimed at the nearest enemy</td></tr>
-<tr><td><img src="docs/media/attack-rock.png" width="360" alt="Rock mage leaving damaging stones on the ground"><br>Rock · damaging trail along the movement path</td>
-<td><img src="docs/media/attack-clap.png" width="360" alt="Clap mage preparing a frontal strike"><br>Clap · delayed frontal strike, extra dodge chance</td></tr>
+<tr><td align="center"><img src="docs/media/attack-wave.png" width="360"><br>파동술사: 주위로 파동</td>
+<td align="center"><img src="docs/media/attack-bolt.png" width="360"><br>마탄술사: 마법탄</td></tr>
+<tr><td align="center"><img src="docs/media/attack-rock.png" width="360"><br>바위술사: 지나간 자리의 바위</td>
+<td align="center"><img src="docs/media/attack-clap.png" width="360"><br>박수술사: 앞쪽 예고 후 타격</td></tr>
 </table>
 
-## Run the benchmark
+[Releases](https://github.com/shinkm1104/survivor-rl-qa/releases/latest)에서 Windows용 ZIP을 받아 `SurvivorLab.exe`로 직접 해볼 수 있습니다. 조작은 WASD로 이동, 1, 2, 3으로 카드 선택, Space로 일시 정지입니다.
 
-Use Windows, Unity 6000.0.74f1 with Windows Build Support, uv and Python 3.10 or newer. In PowerShell, start at the repository root.
+## 구현 계획
 
-```powershell
-.\build.cmd
-Set-Location python
-uv run python check_env.py
-uv run python eval.py --agents still random flee kite --out ../results/local/bots
-```
+같은 게임, 같은 평가 기준에서 알고리즘을 하나씩 쌓아 가며 성능을 비교합니다.
 
-The build produces `Builds/Windows/SurvivorLab.exe`. The environment check inspects observations, rewards and elapsed game time, then compares two runs of the same seeded games. One headless Unity process advances multiple games over a local TCP connection.
+| 단계 | 내용 | 상태 |
+|---|---|---|
+| 0 | 게임 구현: 전투, 레벨업, 속성, 두루마리, 웨이브, 규칙 테스트 | 완료 |
+| 1 | RL 환경 만들기: 헤드리스 실행(화면 없이 빠르게 돌리기), 관측, 행동, 보상 정의, 비교용 봇, 평가 루프 | 완료 ([설계](docs/rl/01-environment.md)) |
+| 2 | 표 기반 Q-learning: 이동 정책 | 완료 ([결과](docs/rl/02-q-learning.md), [밸런스 기록](docs/rl/balance.md)) |
+| 3 | DQN: 신경망으로 이동 정책 확장 | 예정 |
+| 4 | REINFORCE: 레벨업 카드 선택 정책 | 예정 |
+| 5 | PPO: 이동과 카드 선택을 함께 학습 | 예정 |
+| 6 | 자동 QA: 이상 상태 감시, 실패 재현, 밸런스 리포트, 수치 변경 회귀 검사 | 예정 |
+| 7 | 최신 논문 기법 구현 및 비교 | 목표 |
 
-Train and evaluate **one** Wave mage policy with the base representation and training seed 0.
+### 공통 학습 설정
 
-```powershell
-uv run python train_q.py --class 0 --states base --seed 0 --steps 20000000 --out ../results/local/tables
-uv run python eval.py --agents q --classes 0 --q-dir ../results/local/tables --q-tag base_seed0 --out ../results/local/base-0
-```
+모든 단계가 아래 조건을 똑같이 씁니다. 자세한 내용과 각 값을 고른 이유는 [1단계 설계 문서](docs/rl/01-environment.md)에 있습니다.
 
-For all 36 runs, vary the class (0 through 3), state encoding (`base`, `orb`, `enemy2`) and training seed (0 through 2). Match the evaluation class and table tag to each run and give each evaluation its own output directory. [Training script](python/train_q.py) · [Evaluation script](python/eval.py) · [Saved aggregate results](results/step2-q-steps/report.json)
-
-## Experiment design
-
-| Component | Setting |
+| 항목 | 값 |
 |---|---|
-| Observation | Eight nearby enemies with relative positions and speed flags, player coordinates, health, nearest orb offset and elapsed time |
-| Action | Stay still or move in one of eight directions for two simulation ticks |
-| Reward | +0.01 for each surviving step, −1 on death |
-| Episode end | Death ends the episode. At the five-minute limit, the Q update still bootstraps from the next state. |
-| Update | Learning rate 0.1, discount 0.99, exploration probability decays from 1.0 to 0.05 over the first 2 million steps |
-| Validation | Greedy play every 500,000 steps on seeds 800000–800099 |
-| Final evaluation | Last table on seeds 900000–900099, evaluated separately for each training seed |
+| 스텝 | 0.1초 (게임 2틱) |
+| 에피소드 길이 | 학습, 평가 모두 최대 5분(3,000스텝)으로 시작. 게임 규칙의 최대 30분은 그대로 |
+| 관측 | 연속값 30개 (가까운 적 8마리, 플레이어 위치, 체력, 경험치 구슬, 경과 시간). 표 기반 Q-learning은 648개 이산 상태로 바꿔 씀(변형 2개 실험) |
+| 행동 | 정지 + 8방향 이동 (공격은 자동) |
+| 보상 | 생존 +0.01/스텝, 사망 −1. 경험치를 억지로 먹게 유도하지 않고 성장이 생존에 도움이 되면 스스로 배우게 함 |
+| 할인율 γ | 0.99 |
+| 레벨업 카드 | 4단계(REINFORCE)에서 학습하므로 Q-learning까지는 시드 고정 무작위 |
+| 학습량 | 에피소드가 아니라 **스텝**으로 센다. 판 길이가 마법사, 실력마다 달라서 |
+| 평가 | 학습 중 50만 스텝마다 검증 시드 100판으로 학습 곡선, 끝나면 별도 평가 시드 100판. 학습 시드 3개 평균. 베이스라인 봇 4개(정지, 무작위, 도주, 회피+사냥)와 비교 |
 
-[Environment design (KO)](docs/rl/01-environment.md) · [Q update](python/survivor_rl/qlearning.py) · [Bot implementations](python/survivor_rl/bots.py)
+| 단계 | 알고리즘 | 주요 시작 설정 |
+|---|---|---|
+| 2 | Q-learning | 학습률(α) 0.1, 탐험률(ε) 1.0→0.05 (처음 200만 스텝), 마법사당 2,000만 스텝 |
+| 3 | DQN | Adam 1e-4, 리플레이 버퍼 100k, 미니배치 64, 타깃 네트워크 갱신 1,000스텝, 2×128 신경망 |
+| 4 | REINFORCE | Adam 1e-3, 이동 평균 베이스라인, 2×64 신경망 |
+| 5 | PPO | 학습률 3e-4, 클리핑 0.2, GAE λ 0.95, 엔트로피 5e-3, 2×128 신경망 |
 
-### Final evaluation by character
+## 지금까지 결과
 
-Each cell shows mean survival in seconds and the percentage of games that reached five minutes. Each bot played 100 games per character. Each learned policy used the same 100 game seeds for each of three independently trained tables.
+레벨업 카드는 시드 고정 무작위입니다. 평균 생존 시간은 초, 5분 생존율은 5분(300초)을 버틴 판의 비율입니다.
 
-| Policy | Wave | Bolt | Rock | Clap |
+<!-- results:start -->
+
+### 봇 결과
+
+학습하지 않는 규칙 기반 봇 4개입니다. 모두 에이전트와 같은 관측을 보고 같은 행동 9개를 씁니다. 이후 학습 에이전트가 넘어야 하는 기준선입니다.
+
+| 봇 | 정책 |
+|---|---|
+| 정지 봇 | 가만히 서 있습니다. 공격은 자동이라 몰려오는 적을 맞기만 합니다 |
+| 무작위 봇 | 매 스텝 정지 + 8방향 중 하나를 무작위로 고릅니다 |
+| 도주 봇 | 가장 가까운 적의 반대 방향으로 계속 달아납니다 |
+| 회피+사냥 봇 | 반경 7 안 적마다 거리의 역수(1÷거리)를 더해 위협으로 삼습니다. 합이 0.6 이상이면 가까운 적일수록 강하게 밀려나는 쪽으로 달아나면서 아레나 중앙 쪽으로 옆으로 돌고 벽을 피합니다. 0.6 미만이면 가장 가까운 경험치 구슬로 갑니다 |
+
+평균 생존 시간 / 5분 생존율. 레벨업 카드 무작위, 평가 시드 100판.
+
+| 봇 | 파동술사 | 마탄술사 | 바위술사 | 박수술사 |
 |---|---:|---:|---:|---:|
-| Stand still | 96 / 10% | 63 / 4% | 12 / 0% | 38 / 0% |
-| Random | 65 / 2% | 69 / 1% | 52 / 0% | 22 / 0% |
-| Flee the nearest enemy | 126 / 14% | 74 / 1% | 112 / 6% | 53 / 0% |
-| Evade and collect | 176 / 18% | 226 / 26% | 238 / 22% | 172 / 16% |
-| Q-learning, base | 97 / 5% | 114 / 3% | 86 / 4% | 63 / 0% |
-| Q-learning, orb | 88 / 5% | 109 / 3% | 89 / 3% | 56 / 0% |
-| Q-learning, second enemy | 106 / 7% | 109 / 3% | 104 / 3% | 60 / 0% |
+| 정지 봇 | 96초 / 10% | 63초 / 4% | 12초 / 0% | 38초 / 0% |
+| 무작위 봇 | 65초 / 2% | 69초 / 1% | 52초 / 0% | 22초 / 0% |
+| 도주 봇 | 126초 / 14% | 74초 / 1% | 112초 / 6% | 53초 / 0% |
+| 회피+사냥 봇 | 176초 / 18% | 226초 / 26% | 238초 / 22% | 172초 / 16% |
 
-The evade-and-collect bot sums inverse distances to enemies within seven units. At a threat score of 0.6 or higher it steers away from enemies and avoids walls. Otherwise it heads for the nearest orb. The base Q-table drops the orb position and all but the nearest enemy. This gives the two policies different information even though both receive the same observations.
+- 회피+사냥 봇의 5분 생존율을 마법사 넷 모두 15\~25%에 두는 것이 밸런스 목표입니다([밸런스 기록](docs/rl/balance.md)).
+- 바위술사 정지 봇은 움직여야 바위가 생기는 구조라 12초에 죽습니다(설계).
 
-### Did more training help?
+### Tabular Q-learning (표 기반)
 
-These are **validation** means in seconds, averaged over the four most recent checkpoints at each budget. The final evaluation above uses a different seed set.
+상태 × 행동 칸마다 "이 상황에서 이 행동의 가치"를 적어 두는 표를 직접 채우는 방식입니다. 표가 작아서 어떤 정보를 쓰고 어떻게 한계에 부딪히는지가 그대로 보입니다. [2단계 결과 전문](docs/rl/02-q-learning.md)
 
-| State encoding | 5M | 10M | 15M | 20M steps |
-|---|---:|---:|---:|---:|
-| Base | 86 | 91 | 89 | 93 |
-| Orb | 81 | 85 | 88 | 90 |
-| Second enemy | 85 | 92 | 96 | 99 |
+- 상태는 648개입니다: 가장 가까운 적의 방향 8 × 거리 3 × 벽 근처 9 × 체력 3. 가까운 적 하나만 보고 나머지 적과 경험치 구슬은 버립니다. [구간 설명](docs/rl/results-detail.md)
+- 그 한계가 병목인지 확인하려고 정보를 더한 변형 2개(+구슬 방향, +두 번째 적 방향)를 같이 돌렸습니다.
 
-Doubling training from 10M to 20M steps added between two and seven seconds to the displayed averages. The orb and second-enemy variants still left 19% and 16% of their respective states unvisited. The next experiment is to feed all 30 values into a DQN and test whether learning across similar situations helps.
+#### 학습량을 늘렸을 때
 
-[Learning curves](docs/img/q-curves.svg) · [State comparison](docs/img/q-states.svg) · [Detailed tables (KO)](docs/rl/results-detail.md)
+1,000만 스텝에서 이미 평탄했습니다. 확인을 위해 **36개 실행(마법사 4 × 상태 3 × 시드 3) 전부를 2,000만 스텝까지** 학습했고, 2,000만에서도 더 오르는 조합은 없었습니다.
 
-### Balance checks
+검증 평균 생존 시간(초)입니다. 점 하나는 흔들려서 각 지점은 직전 4개 점(200만 스텝) 평균이고, 마법사 네 명을 평균했습니다.
 
-A rule for picking upgrade cards made fleeing look unusually effective for the Wave mage. That pattern disappeared with seeded random cards. In a separate 200-game balance check per character, the evade-and-collect bot survived five minutes in 17–20% of games. [Balance notes (KO)](docs/rl/balance.md)
+| 상태 | 500만 | 1,000만 | 1,500만 | 2,000만 | 500만→1,000만 | 1,000만→1,500만 | 1,500만→2,000만 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 기본 648 | 86 | 91 | 89 | 93 | +5 | -2 | +4 |
+| +구슬 방향 3,240 | 81 | 85 | 88 | 90 | +4 | +3 | +2 |
+| +두 번째 적 방향 2,592 | 85 | 92 | 96 | 99 | +7 | +4 | +3 |
 
-## Roadmap
+![학습 곡선](docs/img/q-curves.svg)
 
-The game, environment, baseline bots and tabular movement experiments are complete. Planned experiments include DQN for movement, REINFORCE for card selection and PPO for joint decisions. Automated failure detection, replay and regression reporting are longer-term goals.
+[그래프 데이터 표](docs/rl/results-detail.md)
 
-To regenerate the Korean tables and figures from the saved report, run `uv run python readme_results.py --readme ../README.ko.md` from `python`. Maintain the English summary separately.
+#### 표를 키웠을 때
+
+기본 상태에 정보를 하나씩 더했습니다. 표가 커진 만큼 성능이 따라오는지, 학습 비용은 어떻게 변하는지 봅니다.
+
+최종 평가 평균 생존 시간(초, 평가 시드 100판 × 학습 시드 3개), 2,000만 스텝 기준입니다.
+
+| 상태 | 표 크기 | 네 마법사 평균 | 학습 시간 | 칸당 평균 방문 | 끝내 못 가 본 칸 |
+|---|---:|---:|---:|---:|---:|
+| 기본 | 648 | 90초 | 614초 | 3,431번 | 3% |
+| +구슬 방향 | 3,240 | 86초 | 625초 | 686번 | 19% |
+| +두 번째 적 방향 | 2,592 | 95초 | 643초 | 858번 | 16% |
+| (참고) 회피+사냥 봇 | | 203초 | | | |
+
+![상태 크기별 성능](docs/img/q-states.svg)
+
+<!-- results:end -->
+
+### 정리
+
+- **Q-learning은 단순 봇은 넘지만 회피+사냥 봇의 절반 이하(평균 약 45%)입니다.** 학습량을 1,000만에서 2,000만 스텝으로 두 배 늘려도 평균 2\~7초 차이였습니다.
+- **상태에 정보를 더해도 일관되게 좋아지지 않습니다.** 특징 하나를 더하면 표가 4\~5배 커지고 칸당 경험이 4\~5배 줄어, 2,000만 스텝 뒤에도 칸의 16\~19%를 방문하지 못했습니다. 표 기반 상태 표현이 병목이고, 관측 30개를 그대로 쓰는 3단계 DQN의 근거입니다.
+- **밸런스:** 레벨업 카드를 규칙 대신 무작위로 고르자 파동술사의 "도망이 싸움보다 낫다" 문제가 사라졌습니다(카드 규칙의 산물). 마법사마다 강점을 하나씩 정해(파동술사 체력, 바위술사 공격, 박수술사 회피, 마탄술사 기준) 회피+사냥 봇 5분 생존율을 17\~20%(200판)로 맞췄습니다. [밸런스 기록](docs/rl/balance.md)
+
+## 구조
+
+Python에서 학습하고, Unity는 환경만 담당합니다(로컬 TCP 연결, 헤드리스 실행). 한 프로세스에서 환경 여러 개를 병렬로 진행합니다. 자세한 내용은 [1단계 설계 문서](docs/rl/01-environment.md)에 있습니다.

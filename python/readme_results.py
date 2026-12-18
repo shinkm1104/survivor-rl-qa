@@ -2,7 +2,7 @@
 
 uv run python readme_results.py --report ../results/step2-q-steps/report.json
   -> ../docs/img/q-curves.svg, ../docs/img/q-states.svg
-  -> ../README.ko.md의 <!-- results:start --> ... <!-- results:end --> 사이를 교체
+  -> ../README.md의 <!-- results:start --> ... <!-- results:end --> 사이를 교체
 """
 import argparse
 import json
@@ -158,11 +158,11 @@ def build_markdown(report):
           "| 가장 가까운 적의 방향 | 8방향 | 8 |", "| 가장 가까운 적의 거리 | 가까움 / 중간 / 멂 | 3 |",
           "| 벽 근처 | 가로(왼쪽, 없음, 오른쪽) × 세로(아래, 없음, 위) | 9 |", "| 체력 | 낮음 / 중간 / 높음 | 3 |",
           "| **합계** | 8 × 3 × 9 × 3 | **648** |", "",
-          "- 648 × 행동 9개 = 5,832칸입니다. 미방문 상태 비율은 아홉 행동 중 하나도 고른 적이 없는 상태의 비율입니다.",
+          "- 648 × 행동 9개 = 5,832칸입니다. 표가 이보다 크면 학습 중 한 번도 방문하지 못하는 칸이 늘어납니다.",
           "- 구간 경계값은 봇 플레이를 보고 정한 값이 아닙니다.", ""]
 
     L += ["#### 학습량을 늘렸을 때", "",
-          "**36회 모두 2,000만 스텝까지** 학습했습니다. 1,000만에서 2,000만으로 늘렸을 때 마법사 4종의 검증 평균 생존 시간은 상태 표현에 따라 2~7초 늘었습니다.", "",
+          "1,000만 스텝에서 이미 평탄했습니다. 확인을 위해 **36개 실행(마법사 4 × 상태 3 × 시드 3) 전부를 2,000만 스텝까지** 학습했고, 2,000만에서도 더 오르는 조합은 없었습니다.", "",
           f"검증 평균 생존 시간(초)입니다. 점 하나는 흔들려서 각 지점은 직전 {WINDOW}개 점(200만 스텝) 평균이고, 마법사 네 명을 평균했습니다.", "",
           "| 상태 | 500만 | 1,000만 | 1,500만 | 2,000만 | 500만→1,000만 | 1,000만→1,500만 | 1,500만→2,000만 |", "|---|---:|---:|---:|---:|---:|---:|---:|"]
     per_mage = {}
@@ -191,7 +191,7 @@ def build_markdown(report):
     L += ["#### 표를 키웠을 때", "",
           "기본 상태에 정보를 하나씩 더했습니다. 표가 커진 만큼 성능이 따라오는지, 학습 비용은 어떻게 변하는지 봅니다.", "",
           f"최종 평가 평균 생존 시간(초, 평가 시드 {q_n // 3 if q_n else 0}판 × 학습 시드 3개), 2,000만 스텝 기준입니다.", "",
-          "| 상태 | 표 크기 | 네 마법사 평균 | 학습 시간 | 칸당 평균 방문 | 미방문 상태 비율 |", "|---|---:|---:|---:|---:|---:|"]
+          "| 상태 | 표 크기 | 네 마법사 평균 | 학습 시간 | 칸당 평균 방문 | 끝내 못 가 본 칸 |", "|---|---:|---:|---:|---:|---:|"]
     for st in STATES:
         rs = [runs[(c, st)] for c in range(4)]
         avg = np.mean([fin[f"q-{st}"][str(c)]["mean_time"] for c in range(4)])
@@ -211,7 +211,7 @@ def build_markdown(report):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--report", default="../results/step2-q-steps/report.json")
-    ap.add_argument("--readme", default="../README.ko.md")
+    ap.add_argument("--readme", default="../README.md")
     ap.add_argument("--img", default="../docs/img")
     ap.add_argument("--detail", default="../docs/rl/results-detail.md")
     args = ap.parse_args()
@@ -226,7 +226,7 @@ def main():
     text = readme.read_text(encoding="utf-8")
     new = re.sub(r"(<!-- results:start -->\n).*?(<!-- results:end -->)", lambda m: m.group(1) + "\n" + md + "\n" + m.group(2), text, flags=re.S)
     if new == text and "<!-- results:start -->" not in text:
-        raise SystemExit("README.ko.md에 <!-- results:start --> / <!-- results:end --> 표시가 없습니다")
+        raise SystemExit("README.md에 <!-- results:start --> / <!-- results:end --> 표시가 없습니다")
     readme.write_text(new, encoding="utf-8")
     print("README와 그래프를 갱신했습니다")
 
