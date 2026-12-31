@@ -1,6 +1,7 @@
 """평가 루프: 에이전트 x 마법사 4명 x 평가 시드 100판.
 
 uv run python eval.py --agents still random flee kite q --q-dir ../results/q-learning --out ../results/eval-step2
+uv run --extra dqn python eval.py --agents dqn --dqn-dir ../results/dqn --dqn-seed 0 --out ../results/eval-dqn
 """
 import argparse
 import csv
@@ -15,11 +16,27 @@ from survivor_rl.qlearning import QPolicy
 EVAL_SEEDS = range(900000, 900100)
 
 
-def make_policy(name, q_dir, q_tag=None):
+def make_policy(name, q_dir, q_tag=None, *, dqn_dir="../results/dqn", dqn_seed=0, classes=range(4)):
     if name in bots.BOTS:
         return bots.BOTS[name]()
     if name == "q":
         return QPolicy.load_dir(q_dir, q_tag)
+    if name == "dqn":
+        import torch
+        from survivor_rl.dqn import DQN
+
+        torch.set_num_threads(1)
+        models = {c: DQN.load(Path(dqn_dir) / f"dqn_class{c}_seed{dqn_seed}.pt") for c in classes}
+
+        def policy(obs, slot_classes):
+            actions = np.zeros(len(obs), dtype=np.int64)
+            for c, model in models.items():
+                mask = slot_classes == c
+                if mask.any():
+                    actions[mask] = model.act(obs[mask])
+            return actions
+
+        return policy
     raise ValueError(name)
 
 
@@ -35,6 +52,8 @@ def main():
     ap.add_argument("--agents", nargs="+", default=["still", "random", "flee", "kite"])
     ap.add_argument("--q-dir", default="../results/q-learning")
     ap.add_argument("--q-tag", default=None, help="train_q.py 결과 이름 꼬리, 예: base_seed0")
+    ap.add_argument("--dqn-dir", default="../results/dqn")
+    ap.add_argument("--dqn-seed", type=int, default=0, help="평가할 DQN 모델의 학습 시드")
     ap.add_argument("--out", default="../results/eval")
     ap.add_argument("--max-time", type=float, default=300)
     ap.add_argument("--classes", type=int, nargs="+", default=[0, 1, 2, 3])
@@ -48,7 +67,9 @@ def main():
     all_rows, summary = [], []
     with SurvivorEnv(num_envs=40, max_time=args.max_time, chooser=args.chooser) as env:
         for name in args.agents:
-            rows = run_episodes(env, make_policy(name, args.q_dir, args.q_tag), jobs, upgrades=args.upgrades)
+            policy = make_policy(name, args.q_dir, args.q_tag, dqn_dir=args.dqn_dir,
+                                 dqn_seed=args.dqn_seed, classes=args.classes)
+            rows = run_episodes(env, policy, jobs, upgrades=args.upgrades)
             for r in rows:
                 r["agent"] = name
             all_rows += rows

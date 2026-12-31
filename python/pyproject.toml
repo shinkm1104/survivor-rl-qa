@@ -5,5 +5,10 @@ description = "RL agents and evaluation for Survivor RL QA"
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.26"]
 
+[project.optional-dependencies]
+dqn = [
+    "torch>=2.6",
+]
+
 [tool.uv]
 package = false
