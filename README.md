@@ -8,6 +8,13 @@
 
 마법사 네 명 중 하나를 골라 몰려오는 적을 버티는 서바이벌 게임입니다. 이동만 조작하고 공격은 자동입니다. 30분을 버티면 생존 성공입니다.
 
+<p align="center"><img src="docs/media/gameplay.gif" width="760" alt="박수술사로 직접 플레이한 화면"></p>
+
+<table>
+<tr><td align="center"><img src="docs/media/menu.jpg" width="370"><br>마법사 선택</td>
+<td align="center"><img src="docs/media/levelup.jpg" width="370"><br>레벨업 카드 선택</td></tr>
+</table>
+
 - 적이 떨어뜨린 경험치를 모아 레벨이 오르면 강화 카드 3장 중 하나를 고릅니다. 레벨 7과 14에는 속성(화염, 번개, 산성, 냉기, 암흑)을 붙입니다.
 - 1분마다 특수 효과 두루마리를 고릅니다(최대 2개).
 - 30초마다 웨이브가 바뀌며 적이 많아지고, 빨라지고, 단단해집니다. 박쥐는 빠르고, 유령은 줄지어 맵을 쓸고 지나갑니다.
@@ -24,10 +31,10 @@
 | 박수술사 | 근접 | 바라보는 방향 앞(5×3)을 0.3초 예고 뒤 칩니다 | 회피 30% | 18 | 초당 0.35회 | 17% |
 
 <table>
-<tr><td align="center"><img src="docs/media/attack-wave.png" width="360"><br>파동술사: 주위로 파동</td>
-<td align="center"><img src="docs/media/attack-bolt.png" width="360"><br>마탄술사: 마법탄</td></tr>
-<tr><td align="center"><img src="docs/media/attack-rock.png" width="360"><br>바위술사: 지나간 자리의 바위</td>
-<td align="center"><img src="docs/media/attack-clap.png" width="360"><br>박수술사: 앞쪽 예고 후 타격</td></tr>
+<tr><td align="center"><img src="docs/media/attack-wave.gif" width="360"><br>파동술사: 주위로 파동</td>
+<td align="center"><img src="docs/media/attack-bolt.gif" width="360"><br>마탄술사: 마법탄</td></tr>
+<tr><td align="center"><img src="docs/media/attack-rock.gif" width="360"><br>바위술사: 지나간 자리의 바위</td>
+<td align="center"><img src="docs/media/attack-clap.gif" width="360"><br>박수술사: 앞쪽 예고 후 타격</td></tr>
 </table>
 
 [Releases](https://github.com/shinkm1104/survivor-rl-qa/releases/latest)에서 Windows용 ZIP을 받아 `SurvivorLab.exe`로 직접 해볼 수 있습니다. 조작은 WASD로 이동, 1, 2, 3으로 카드 선택, Space로 일시 정지입니다.
