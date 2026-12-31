@@ -1,6 +1,6 @@
-# 2단계 결과 상세 표
+# 1단계 결과 상세 표
 
-README 결과 요약의 근거가 되는 표와 그래프 데이터입니다. `python/readme_results.py`가 `results/step2-q-steps/report.json`에서 만듭니다. 설정과 해석은 [2단계 문서](02-q-learning.md)에 있습니다.
+README 결과 요약의 근거가 되는 표와 그래프 데이터입니다. `python/readme_results.py`가 `results/step2-q-steps/report.json`에서 만듭니다. 설정과 해석은 [1단계 문서](02-q-learning.md)에 있습니다.
 
 ## 왜 상태가 648개인가
 
